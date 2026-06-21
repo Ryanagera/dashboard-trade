@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wyckoff Desk — Analisa Chart AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d0c;
+    --bg-panel: #111513;
+    --bg-panel-raised: #161b18;
+    --line: #232b27;
+    --line-bright: #364039;
+    --ink: #e9ede9;
+    --ink-dim: #8f9b94;
+    --ink-faint: #5c6862;
+    --acc-long: #6fd9a8;
+    --acc-long-dim: #2c4a3c;
+    --acc-short: #e8746a;
+    --acc-short-dim: #4a2c2c;
+    --acc-wait: #d9b76f;
+    --acc-wait-dim: #4a3f2c;
+    --mono: 'Spline Sans Mono', monospace;
+    --display: 'Fraunces', serif;
+    --sans: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(111,217,168,0.04), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(232,116,106,0.03), transparent 40%);
+  }
+
+  ::selection { background: var(--acc-long-dim); color: var(--acc-long); }
+
+  /* ===== HEADER ===== */
+  header {
+    border-bottom: 1px solid var(--line);
+    padding: 28px 32px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .brand-mark {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .brand-mark .ticker {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--acc-long);
+    letter-spacing: 0.12em;
+    border: 1px solid var(--acc-long-dim);
+    padding: 3px 8px;
+    border-radius: 3px;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 28px;
+    letter-spacing: -0.01em;
+  }
+
+  .tagline {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin-top: 6px;
+    letter-spacing: 0.02em;
+  }
+
+  .session-clock {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  .session-clock .label { color: var(--ink-faint); }
+
+  /* ===== LAYOUT ===== */
+  main {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 36px 32px 80px;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 28px;
+  }
+
+  @media (max-width: 880px) {
+    main { grid-template-columns: 1fr; }
+  }
+
+  /* ===== UPLOAD PANEL ===== */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+  }
+
+  .panel-head {
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .panel-head h2 {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+  }
+
+  .panel-head .count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+  }
+
+  .panel-body { padding: 18px; }
+
+  .slot-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tf-slot {
+    border: 1px dashed var(--line-bright);
+    border-radius: 5px;
+    padding: 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+    min-height: 92px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .tf-slot:hover { border-color: var(--acc-long-dim); background: rgba(111,217,168,0.02); }
+  .tf-slot.filled { border-style: solid; border-color: var(--line); padding: 0; overflow: hidden; }
+
+  .tf-slot input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer;
+  }
+
+  .tf-slot-icon {
+    width: 36px; height: 36px;
+    border-radius: 4px;
+    background: var(--bg-panel-raised);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    color: var(--ink-faint);
+  }
+
+  .tf-slot-text .tf-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--acc-wait);
+    letter-spacing: 0.06em;
+    margin-bottom: 3px;
+  }
+
+  .tf-slot-text .tf-hint {
+    font-size: 12.5px;
+    color: var(--ink-faint);
+  }
+
+  .tf-preview {
+    width: 100%;
+    display: flex;
+    align-items: stretch;
+  }
+
+  .tf-preview img {
+    width: 96px; height: 92px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border-right: 1px solid var(--line);
+  }
+
+  .tf-preview-meta {
+    flex: 1;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .tf-preview-meta .tf-label { font-family: var(--mono); font-size: 11px; color: var(--acc-long); letter-spacing: 0.06em; }
+  .tf-preview-meta .fname { font-size: 12px; color: var(--ink-dim); margin-top: 4px; word-break: break-all; }
+  .tf-preview-remove {
+    background: none; border: none; color: var(--ink-faint);
+    font-family: var(--mono); font-size: 11px; cursor: pointer;
+    margin-top: 6px; padding: 0; text-align: left; width: fit-content;
+  }
+  .tf-preview-remove:hover { color: var(--acc-short); }
+
+  .run-btn {
+    margin-top: 16px;
+    width: 100%;
+    background: var(--acc-long);
+    color: #0a0d0c;
+    border: none;
+    border-radius: 5px;
+    padding: 14px;
+    font-family: var(--mono);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+    text-transform: uppercase;
+  }
+  .run-btn:hover:not(:disabled) { background: #84e2b8; }
+  .run-btn:active:not(:disabled) { transform: scale(0.99); }
+  .run-btn:disabled { background: var(--bg-panel-raised); color: var(--ink-faint); cursor: not-allowed; }
+
+  .reset-btn {
+    margin-top: 8px;
+    width: 100%;
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--ink-faint);
+    border-radius: 5px;
+    padding: 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .reset-btn:hover { border-color: var(--line-bright); color: var(--ink-dim); }
+
+  .helper-note {
+    margin-top: 14px;
+    font-size: 11.5px;
+    color: var(--ink-faint);
+    line-height: 1.6;
+    padding: 12px 14px;
+    background: var(--bg-panel-raised);
+    border-radius: 4px;
+    border-left: 2px solid var(--line-bright);
+  }
+  .helper-note b { color: var(--ink-dim); }
+
+  /* ===== RESULT PANEL ===== */
+  .result-panel { display: flex; flex-direction: column; gap: 18px; }
+
+  .empty-state {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-panel);
+    padding: 70px 40px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .empty-state svg { opacity: 0.25; }
+
+  .empty-state h3 {
+    font-family: var(--display);
+    font-size: 19px;
+    font-weight: 500;
+    color: var(--ink-dim);
+    max-width: 360px;
+  }
+
+  .empty-state p {
+    font-size: 13px;
+    color: var(--ink-faint);
+    max-width: 320px;
+    line-height: 1.6;
+  }
+
+  .loading-state {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg-panel);
+    padding: 60px 40px;
+    text-align: center;
+  }
+
+  .scan-line {
+    width: 100%;
+    max-width: 280px;
+    height: 2px;
+    background: var(--line);
+    margin: 0 auto 24px;
+    position: relative;
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .scan-line::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -40%;
+    width: 40%; height: 100%;
+    background: var(--acc-long);
+    animation: scan 1.2s ease-in-out infinite;
+  }
+  @keyframes scan {
+    0% { left: -40%; }
+    100% { left: 100%; }
+  }
+
+  .loading-state .stage {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    letter-spacing: 0.04em;
+  }
+
+  /* ===== VERDICT HEADER ===== */
+  .verdict-card {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .verdict-strip {
+    padding: 22px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .verdict-strip.bias-long { background: linear-gradient(135deg, var(--acc-long-dim), var(--bg-panel)); border-bottom: 1px solid var(--acc-long-dim); }
+  .verdict-strip.bias-short { background: linear-gradient(135deg, var(--acc-short-dim), var(--bg-panel)); border-bottom: 1px solid var(--acc-short-dim); }
+  .verdict-strip.bias-wait { background: linear-gradient(135deg, var(--acc-wait-dim), var(--bg-panel)); border-bottom: 1px solid var(--acc-wait-dim); }
+
+  .verdict-bias {
+    font-family: var(--display);
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .bias-long .verdict-bias { color: var(--acc-long); }
+  .bias-short .verdict-bias { color: var(--acc-short); }
+  .bias-wait .verdict-bias { color: var(--acc-wait); }
+
+  .verdict-sub {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-dim);
+    margin-top: 4px;
+  }
+
+  .confidence-meter {
+    text-align: right;
+  }
+  .confidence-meter .cm-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-faint);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .confidence-meter .cm-stars {
+    font-size: 18px;
+    letter-spacing: 2px;
+    margin-top: 4px;
+  }
+
+  /* ===== CONTENT BODY ===== */
+  .analysis-body {
+    background: var(--bg-panel);
+    padding: 4px 0 8px;
+  }
+
+  .a-section {
+    padding: 22px 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .a-section:last-child { border-bottom: none; }
+
+  .a-section h3 {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .a-section h3::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .a-section .content {
+    font-size: 14.5px;
+    line-height: 1.75;
+    color: var(--ink);
+  }
+  .a-section .content p { margin-bottom: 10px; }
+  .a-section .content p:last-child { margin-bottom: 0; }
+  .a-section .content strong { color: var(--acc-long); font-weight: 600; }
+  .a-section .content em { color: var(--acc-short); font-style: normal; font-weight: 500; }
+
+  /* TF breakdown cards */
+  .tf-breakdown {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .tf-card {
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 14px 16px;
+  }
+  .tf-card .tf-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .tf-card .tf-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-dim);
+    letter-spacing: 0.06em;
+  }
+  .tf-card .tf-phase {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    letter-spacing: 0.05em;
+  }
+  .tf-phase.p-markup, .tf-phase.p-accumulation { background: var(--acc-long-dim); color: var(--acc-long); }
+  .tf-phase.p-markdown, .tf-phase.p-distribution { background: var(--acc-short-dim); color: var(--acc-short); }
+  .tf-phase.p-ranging { background: var(--acc-wait-dim); color: var(--acc-wait); }
+  .tf-card .tf-note { font-size: 13px; color: var(--ink-dim); line-height: 1.6; }
+
+  /* Level table */
+  .level-table { width: 100%; border-collapse: collapse; }
+  .level-table tr { border-bottom: 1px solid var(--line); }
+  .level-table tr:last-child { border-bottom: none; }
+  .level-table td { padding: 10px 4px; font-size: 13.5px; }
+  .level-table td:first-child { display: flex; align-items: center; gap: 8px; color: var(--ink-dim); }
+  .level-table td:last-child { text-align: right; font-family: var(--mono); font-weight: 600; }
+  .lvl-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Scenario cards */
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 640px) { .scenario-grid { grid-template-columns: 1fr; } }
+
+  .scenario-card {
+    border-radius: 5px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+  }
+  .scenario-card.sc-long { border-left: 3px solid var(--acc-long); }
+  .scenario-card.sc-short { border-left: 3px solid var(--acc-short); }
+
+  .scenario-card .sc-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .scenario-card .sc-title {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .sc-long .sc-title { color: var(--acc-long); }
+  .sc-short .sc-title { color: var(--acc-short); }
+
+  .scenario-card .sc-prob {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+  }
+
+  .sc-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 0;
+    font-size: 12.5px;
+    border-bottom: 1px dotted var(--line);
+  }
+  .sc-row:last-child { border-bottom: none; }
+  .sc-row .sc-k { color: var(--ink-faint); flex-shrink: 0; }
+  .sc-row .sc-v { color: var(--ink); text-align: right; }
+
+  /* Risk note */
+  .risk-banner {
+    background: var(--bg-panel-raised);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--acc-wait);
+    border-radius: 5px;
+    padding: 14px 16px;
+    font-size: 12.5px;
+    color: var(--ink-dim);
+    line-height: 1.6;
+  }
+
+  .error-state {
+    border: 1px solid var(--acc-short-dim);
+    background: rgba(232,116,106,0.06);
+    border-radius: 6px;
+    padding: 24px;
+    font-size: 13px;
+    color: var(--acc-short);
+    line-height: 1.6;
+  }
+
+  footer {
+    text-align: center;
+    padding: 30px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-faint);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand-mark">
+      <h1>Wyckoff Desk</h1>
+      <span class="ticker">AI · MTF</span>
+    </div>
+    <div class="tagline">Multi-timeframe smart money analysis — upload, jangan tebak</div>
+  </div>
+  <div class="session-clock">
+    <div><span class="label">Session</span> <span id="clockSession">—</span></div>
+    <div><span class="label">Local</span> <span id="clockTime">—</span></div>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: Upload Panel -->
+  <div class="panel" style="height: fit-content;">
+    <div class="panel-head">
+      <h2>Input Chart</h2>
+      <span class="count" id="slotCount">0 / 3</span>
+    </div>
+    <div class="panel-body">
+      <div class="slot-grid">
+        <div class="tf-slot" data-slot="0" data-tf="H1 / Higher TF">
+          <input type="file" accept="image/*" id="file0">
+          <div class="tf-slot-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17l5-6 4 4 5-7 4 5"/><path d="M3 21h18"/></svg>
+          </div>
+          <div class="tf-slot-text">
+            <div class="tf-label">SLOT 1 — TREND / CONTEXT</div>
+            <div class="tf-hint">Upload chart H1 atau timeframe tertinggi kamu</div>
+          </div>
+        </div>
+        <div class="tf-slot" data-slot="1" data-tf="M15 / Mid TF">
+          <input type="file" accept="image/*" id="file1">
+          <div class="tf-slot-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17l5-6 4 4 5-7 4 5"/><path d="M3 21h18"/></svg>
+          </div>
+          <div class="tf-slot-text">
+            <div class="tf-label">SLOT 2 — STRUKTUR</div>
+            <div class="tf-hint">Upload chart M15 untuk konfirmasi struktur</div>
+          </div>
+        </div>
+        <div class="tf-slot" data-slot="2" data-tf="M5 / Entry TF">
+          <input type="file" accept="image/*" id="file2">
+          <div class="tf-slot-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17l5-6 4 4 5-7 4 5"/><path d="M3 21h18"/></svg>
+          </div>
+          <div class="tf-slot-text">
+            <div class="tf-label">SLOT 3 — ENTRY TIMING</div>
+            <div class="tf-hint">Upload chart M5 untuk timing presisi</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="run-btn" id="runBtn" disabled>Jalankan Analisa</button>
+      <button class="reset-btn" id="resetBtn">Reset semua slot</button>
+
+      <div class="helper-note">
+        <b>Tip:</b> Minimal 1 chart sudah bisa dianalisa. Untuk hasil paling presisi, isi ketiga slot dengan timeframe yang sama persis dengan workflow trading kamu (boleh H4/H1/M15 atau H1/M15/M5).
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Result Panel -->
+  <div class="result-panel" id="resultPanel">
+    <div class="empty-state" id="emptyState">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      <h3>Belum ada chart untuk dianalisa</h3>
+      <p>Upload screenshot chart di panel kiri, lengkap dengan indikator yang biasa kamu pakai (EMA, volume, struktur). Semakin lengkap data di gambar, semakin presisi skenario yang dihasilkan.</p>
+    </div>
+  </div>
+</main>
+
+<footer>WYCKOFF DESK — Analisa dibantu AI, bukan saran finansial. Selalu lakukan manajemen risiko sendiri.</footer>
+
+<script>
+const slots = [null, null, null];
+const slotLabels = ['H1 / Higher TF', 'M15 / Mid TF', 'M5 / Entry TF'];
+
+function updateClock() {
+  const now = new Date();
+  const wib = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }));
+  const h = wib.getHours();
+  let session = 'Asia';
+  if (h >= 7 && h < 15) session = 'Asia';
+  else if (h >= 15 && h < 20) session = 'London';
+  else if (h >= 20 || h < 1) session = 'New York';
+  else session = 'Quiet';
+  document.getElementById('clockSession').textContent = session;
+  document.getElementById('clockTime').textContent = wib.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB';
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+[0, 1, 2].forEach(i => {
+  const input = document.getElementById('file' + i);
+  const slotEl = document.querySelector(`.tf-slot[data-slot="${i}"]`);
+
+  input.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const dataUrl = URL.createObjectURL(file);
+    slots[i] = { file, dataUrl };
+    renderSlot(i);
+    updateRunButton();
+  });
+});
+
+function renderSlot(i) {
+  const slotEl = document.querySelector(`.tf-slot[data-slot="${i}"]`);
+  const s = slots[i];
+  if (!s) {
+    slotEl.classList.remove('filled');
+    slotEl.innerHTML = `
+      <input type="file" accept="image/*" id="file${i}">
+      <div class="tf-slot-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 17l5-6 4 4 5-7 4 5"/><path d="M3 21h18"/></svg>
+      </div>
+      <div class="tf-slot-text">
+        <div class="tf-label">SLOT ${i+1} — ${i===0?'TREND / CONTEXT':i===1?'STRUKTUR':'ENTRY TIMING'}</div>
+        <div class="tf-hint">${i===0?'Upload chart H1 atau timeframe tertinggi kamu':i===1?'Upload chart M15 untuk konfirmasi struktur':'Upload chart M5 untuk timing presisi'}</div>
+      </div>`;
+    document.getElementById('file' + i).addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      slots[i] = { file, dataUrl: URL.createObjectURL(file) };
+      renderSlot(i);
+      updateRunButton();
+    });
+    return;
+  }
+  slotEl.classList.add('filled');
+  slotEl.innerHTML = `
+    <div class="tf-preview">
+      <img src="${s.dataUrl}" alt="preview">
+      <div class="tf-preview-meta">
+        <div class="tf-label">${slotLabels[i]}</div>
+        <div class="fname">${s.file.name}</div>
+        <button class="tf-preview-remove" data-remove="${i}">Hapus</button>
+      </div>
+    </div>`;
+  slotEl.querySelector('[data-remove]').addEventListener('click', (e) => {
+    e.stopPropagation();
+    slots[i] = null;
+    renderSlot(i);
+    updateRunButton();
+  });
+}
+
+function updateRunButton() {
+  const filled = slots.filter(Boolean).length;
+  document.getElementById('slotCount').textContent = `${filled} / 3`;
+  document.getElementById('runBtn').disabled = filled === 0;
+}
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  for (let i = 0; i < 3; i++) { slots[i] = null; renderSlot(i); }
+  updateRunButton();
+  document.getElementById('resultPanel').innerHTML = `
+    <div class="empty-state" id="emptyState">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      <h3>Belum ada chart untuk dianalisa</h3>
+      <p>Upload screenshot chart di panel kiri, lengkap dengan indikator yang biasa kamu pakai (EMA, volume, struktur). Semakin lengkap data di gambar, semakin presisi skenario yang dihasilkan.</p>
+    </div>`;
+});
+
+const SYSTEM_PROMPT = `Kamu adalah trader profesional dengan keahlian mendalam pada Wyckoff Method, VSA (Volume Spread Analysis), dan Smart Money Concepts (ICT — CHoCH, BOS, FVG, Order Block, liquidity sweep/inducement). Kamu menganalisa screenshot chart trading yang diupload user (bisa 1-3 chart, biasanya multi-timeframe H1/M15/M5).
+
+TUGAS:
+Analisa setiap chart yang diberikan secara mendalam, baca semua elemen visual: candlestick, EMA/MA, volume, label indikator (Spring, UTAD, BC, SC, CHoCH, BOS, ND, NS, dll jika ada), garis support/resistance, dan teks angka yang terlihat (harga, RSI, dashboard indikator jika ada).
+
+Jika ada lebih dari 1 chart, lakukan analisa top-down: timeframe tertinggi untuk trend/context, lalu turun ke timeframe lebih rendah untuk struktur dan entry timing. Sebutkan secara eksplisit jika ada confluence atau conflict antar timeframe.
+
+FORMAT OUTPUT — WAJIB dalam JSON valid dengan struktur berikut, JANGAN tambahkan teks lain di luar JSON:
+
+{
+  "bias": "LONG" | "SHORT" | "WAIT",
+  "bias_subtitle": "ringkasan singkat 5-8 kata alasan bias",
+  "confidence": 1-5,
+  "tf_breakdown": [
+    {"tf": "nama timeframe (ambil dari konteks/H1/M15/M5)", "phase": "MARKUP|MARKDOWN|ACCUMULATION|DISTRIBUTION|RANGING", "note": "analisa 2-3 kalimat untuk TF ini"}
+  ],
+  "narrative": "narasi analisa lengkap gaya trader profesional, 3-5 paragraf dalam Bahasa Indonesia, membahas struktur, VSA/Wyckoff event yang terlihat, dan confluence antar TF. Gunakan **kata** untuk highlight penting (akan dirender bold), dan _kata_ untuk warning/risk (akan dirender warna merah). Pisahkan paragraf dengan \\n\\n",
+  "key_levels": [
+    {"label": "nama level (Resistance Kritis, Support, dst)", "price": "harga atau range jika terlihat di chart, kalau tidak terlihat tulis 'lihat chart'", "type": "resistance|support|neutral"}
+  ],
+  "scenarios": [
+    {
+      "type": "long",
+      "title": "judul skenario singkat",
+      "probability": "persentase contoh 60%",
+      "trigger": "kondisi yang harus terpenuhi",
+      "entry": "area entry",
+      "sl": "level stop loss",
+      "tp": "level take profit"
+    },
+    {
+      "type": "short",
+      "title": "judul skenario singkat",
+      "probability": "persentase",
+      "trigger": "kondisi trigger",
+      "entry": "area entry",
+      "sl": "level SL",
+      "tp": "level TP"
+    }
+  ],
+  "risk_note": "satu paragraf singkat soal risk management atau hal yang perlu diwaspadai untuk setup ini"
+}
+
+ATURAN PENTING:
+- Jika chart tidak menunjukkan angka harga yang jelas, gunakan deskripsi relatif (contoh: "area resistance yang terlihat di chart", "swing low terakhir").
+- Selalu beri 2 skenario (long dan short) walau salah satu probabilitasnya kecil — beri persentase yang realistis dan tidak harus 50/50.
+- confidence 1-5: 1 = sangat tidak yakin/data kurang, 5 = sangat yakin dengan confluence kuat.
+- Jika hanya 1 chart diupload, tf_breakdown cukup 1 item, dan narrative fokus pada chart tersebut saja tanpa membahas TF lain.
+- Gunakan bahasa Indonesia natural seperti trader berpengalaman ngobrol, bukan kaku/formal berlebihan.
+- HARUS mengembalikan JSON valid, tanpa markdown code fence, tanpa teks pembuka/penutup.`;
+
+document.getElementById('runBtn').addEventListener('click', async () => {
+  const filled = slots.map((s, i) => s ? { ...s, idx: i } : null).filter(Boolean);
+  if (filled.length === 0) return;
+
+  const resultPanel = document.getElementById('resultPanel');
+  resultPanel.innerHTML = `
+    <div class="loading-state">
+      <div class="scan-line"></div>
+      <div class="stage" id="loadingStage">Membaca struktur chart...</div>
+    </div>`;
+
+  const stages = [
+    'Membaca struktur chart...',
+    'Mengidentifikasi fase Wyckoff...',
+    'Menganalisa volume & VSA...',
+    'Mengecek confluence multi-timeframe...',
+    'Menyusun skenario trading...'
+  ];
+  let stageIdx = 0;
+  const stageInterval = setInterval(() => {
+    stageIdx = (stageIdx + 1) % stages.length;
+    const el = document.getElementById('loadingStage');
+    if (el) el.textContent = stages[stageIdx];
+  }, 1800);
+
+  try {
+    const content = [];
+    for (const s of filled) {
+      const base64 = await fileToBase64(s.file);
+      content.push({
+        type: 'image',
+        source: { type: 'base64', media_type: s.file.type || 'image/png', data: base64 }
+      });
+      content.push({
+        type: 'text',
+        text: `Chart di atas adalah: ${slotLabels[s.idx]}`
+      });
+    }
+    content.push({
+      type: 'text',
+      text: 'Analisa semua chart di atas sesuai instruksi system. Kembalikan HANYA JSON valid sesuai format yang ditentukan.'
+    });
+
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 4000,
+        system: SYSTEM_PROMPT,
+        messages: [{ role: 'user', content }]
+      })
+    });
+
+    const data = await response.json();
+    clearInterval(stageInterval);
+
+    const textBlock = data.content.find(b => b.type === 'text');
+    if (!textBlock) throw new Error('Tidak ada respons teks dari model');
+
+    let jsonText = textBlock.text.trim();
+    jsonText = jsonText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '');
+
+    const result = JSON.parse(jsonText);
+    renderResult(result);
+
+  } catch (err) {
+    clearInterval(stageInterval);
+    console.error(err);
+    resultPanel.innerHTML = `
+      <div class="error-state">
+        <strong>Analisa gagal diproses.</strong><br>
+        ${err.message || 'Terjadi kesalahan saat menghubungi model.'}<br><br>
+        Coba lagi, atau pastikan gambar chart cukup jelas dan tidak terlalu besar ukurannya.
+      </div>`;
+  }
+});
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function formatNarrative(text) {
+  return text.split('\n\n').map(para => {
+    let p = escapeHtml(para);
+    p = p.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    p = p.replace(/_(.+?)_/g, '<em>$1</em>');
+    return `<p>${p}</p>`;
+  }).join('');
+}
+
+function renderResult(r) {
+  const biasClass = r.bias === 'LONG' ? 'bias-long' : r.bias === 'SHORT' ? 'bias-short' : 'bias-wait';
+  const biasIcon = r.bias === 'LONG' ? '▲' : r.bias === 'SHORT' ? '▼' : '—';
+  const stars = '★'.repeat(r.confidence) + '☆'.repeat(5 - r.confidence);
+  const starColor = r.confidence >= 4 ? 'var(--acc-long)' : r.confidence >= 2 ? 'var(--acc-wait)' : 'var(--acc-short)';
+
+  const tfHtml = (r.tf_breakdown || []).map(tf => {
+    const phaseClass = 'p-' + (tf.phase || '').toLowerCase();
+    return `
+      <div class="tf-card">
+        <div class="tf-card-head">
+          <span class="tf-tag">${escapeHtml(tf.tf)}</span>
+          <span class="tf-phase ${phaseClass}">${escapeHtml(tf.phase || '—')}</span>
+        </div>
+        <div class="tf-note">${escapeHtml(tf.note)}</div>
+      </div>`;
+  }).join('');
+
+  const levelHtml = (r.key_levels || []).map(lv => {
+    const dotColor = lv.type === 'resistance' ? 'var(--acc-short)' : lv.type === 'support' ? 'var(--acc-long)' : 'var(--acc-wait)';
+    return `
+      <tr>
+        <td><span class="lvl-dot" style="background:${dotColor}"></span>${escapeHtml(lv.label)}</td>
+        <td>${escapeHtml(lv.price)}</td>
+      </tr>`;
+  }).join('');
+
+  const scenarioHtml = (r.scenarios || []).map(sc => {
+    const cls = sc.type === 'long' ? 'sc-long' : 'sc-short';
+    const icon = sc.type === 'long' ? '▲' : '▼';
+    return `
+      <div class="scenario-card ${cls}">
+        <div class="sc-head">
+          <span class="sc-title">${icon} ${escapeHtml(sc.title)}</span>
+          <span class="sc-prob">${escapeHtml(sc.probability)}</span>
+        </div>
+        <div class="sc-row"><span class="sc-k">Trigger</span><span class="sc-v">${escapeHtml(sc.trigger)}</span></div>
+        <div class="sc-row"><span class="sc-k">Entry</span><span class="sc-v">${escapeHtml(sc.entry)}</span></div>
+        <div class="sc-row"><span class="sc-k">SL</span><span class="sc-v">${escapeHtml(sc.sl)}</span></div>
+        <div class="sc-row"><span class="sc-k">TP</span><span class="sc-v">${escapeHtml(sc.tp)}</span></div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('resultPanel').innerHTML = `
+    <div class="verdict-card">
+      <div class="verdict-strip ${biasClass}">
+        <div>
+          <div class="verdict-bias">${biasIcon} ${escapeHtml(r.bias)}</div>
+          <div class="verdict-sub">${escapeHtml(r.bias_subtitle || '')}</div>
+        </div>
+        <div class="confidence-meter">
+          <div class="cm-label">Confidence</div>
+          <div class="cm-stars" style="color:${starColor}">${stars}</div>
+        </div>
+      </div>
+      <div class="analysis-body">
+        ${tfHtml ? `
+        <div class="a-section">
+          <h3>Breakdown Timeframe</h3>
+          <div class="tf-breakdown">${tfHtml}</div>
+        </div>` : ''}
+
+        <div class="a-section">
+          <h3>Analisa Naratif</h3>
+          <div class="content">${formatNarrative(r.narrative || '')}</div>
+        </div>
+
+        ${levelHtml ? `
+        <div class="a-section">
+          <h3>Level Kritis</h3>
+          <table class="level-table">${levelHtml}</table>
+        </div>` : ''}
+
+        ${scenarioHtml ? `
+        <div class="a-section">
+          <h3>Skenario Trading</h3>
+          <div class="scenario-grid">${scenarioHtml}</div>
+        </div>` : ''}
+
+        ${r.risk_note ? `
+        <div class="a-section">
+          <h3>Catatan Risiko</h3>
+          <div class="risk-banner">${escapeHtml(r.risk_note)}</div>
+        </div>` : ''}
+      </div>
+    </div>`;
+}
+</script>
+
+</body>
+</html>
